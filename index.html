@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision Quality Auditor</title>
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --card: #FFFFFF;
+    --border: #E5E7EB;
+    --text: #1F2430;
+    --text-muted: #6B7280;
+    --accent: #4F46E5;
+    --accent-hover: #4338CA;
+    --accent-soft: #EEF0FF;
+    --green: #16A34A;
+    --green-soft: #F0FDF4;
+    --amber: #D97706;
+    --amber-soft: #FFFBEB;
+    --red: #DC2626;
+    --red-soft: #FEF2F2;
+    --orange: #EA580C;
+    --orange-soft: #FFF7ED;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  header.page-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  header.page-header h1 {
+    font-size: 28px;
+    margin: 0 0 6px;
+  }
+
+  header.page-header p {
+    color: var(--text-muted);
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  /* ---------- Tabs (shared style for input mode + results) ---------- */
+  .tabbar {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .tabbar button {
+    background: none;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 10px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .tabbar button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tabbar button:hover:not(.active) {
+    color: var(--text);
+  }
+
+  .tabpanel { display: none; }
+  .tabpanel.active { display: block; }
+
+  /* ---------- Form fields ---------- */
+  label.field-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+
+  p.field-helper {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0 0 8px;
+  }
+
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    background: #FCFCFD;
+    color: var(--text);
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .field-group { margin-bottom: 18px; }
+
+  /* Optional fields (subtle) */
+  .optional-tag {
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .optional-field textarea {
+    border-color: #EFF1F4;
+    background: #FCFCFD;
+  }
+
+  /* CSV upload */
+  input[type="file"].csv-input {
+    display: block;
+    width: 100%;
+    font-size: 13px;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #FCFCFD;
+  }
+
+  .csv-status {
+    margin-top: 8px;
+    font-size: 13px;
+    display: none;
+  }
+
+  .csv-status.show { display: block; }
+
+  .csv-status.uploading { color: var(--text-muted); }
+  .csv-status.success { color: var(--green); }
+  .csv-status.error { color: var(--red); }
+
+  .csv-summary-text {
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    margin: 0;
+  }
+
+  /* ---------- Templates ---------- */
+  .templates {
+    margin-top: 4px;
+    margin-bottom: 20px;
+  }
+
+  .templates .templates-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .template-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .template-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid transparent;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .template-btn:hover {
+    background: #E0E1FF;
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .privacy-notice {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 12px;
+  }
+
+  /* ---------- Error / rate limit banner ---------- */
+  .banner {
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .banner.show { display: block; }
+
+  .banner.error {
+    background: var(--red-soft);
+    color: var(--red);
+    border: 1px solid #FCA5A5;
+  }
+
+  /* ---------- Progress ---------- */
+  #progress-card { display: none; }
+
+  .progress-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .progress-step:last-child { border-bottom: none; }
+
+  .progress-step .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+
+  .progress-step.active .dot {
+    border-color: var(--accent);
+    animation: pulse 1s infinite ease-in-out;
+  }
+
+  .progress-step.done .dot {
+    border-color: var(--green);
+    background: var(--green);
+    color: white;
+  }
+
+  .progress-step.active { color: var(--text); font-weight: 600; }
+  .progress-step.done { color: var(--text); }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    50% { box-shadow: 0 0 0 4px var(--accent-soft); }
+  }
+
+  /* ---------- Results ---------- */
+  #results { display: none; }
+
+  .verdict-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .verdict-icon {
+    font-size: 26px;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
+  .verdict-label { color: var(--text); }
+
+  .verdict-card.go .verdict-label { color: var(--green); }
+  .verdict-card.conditional .verdict-label { color: var(--amber); }
+  .verdict-card.nogo .verdict-label { color: var(--orange); }
+
+  .verdict-reasoning {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin: 0 0 18px;
+  }
+
+  .verdict-notes {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 14px 10px 30px;
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .verdict-notes li { margin-bottom: 4px; }
+
+  .detailed-analysis-heading {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 28px 0 10px;
+  }
+
+  .signals {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .signal {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .signal .signal-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+  }
+
+  .signal .signal-value {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .pill {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pill.green, .status-pass { background: var(--green-soft); color: var(--green); }
+  .pill.amber, .status-insufficient { background: var(--amber-soft); color: var(--amber); }
+  .pill.red, .status-fail { background: var(--red-soft); color: var(--red); }
+
+  table.audit-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  table.audit-table th {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.audit-table td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    word-break: break-word;
+  }
+
+  table.audit-table tr:last-child td { border-bottom: none; }
+
+  table.audit-table th:nth-child(1), table.audit-table td:nth-child(1) { width: 24%; }
+  table.audit-table th:nth-child(2), table.audit-table td:nth-child(2) { width: 11%; }
+  table.audit-table th:nth-child(3), table.audit-table td:nth-child(3) { width: 65%; }
+
+  @media (max-width: 640px) {
+    table.audit-table { table-layout: auto; }
+    table.audit-table th:nth-child(1), table.audit-table td:nth-child(1),
+    table.audit-table th:nth-child(2), table.audit-table td:nth-child(2),
+    table.audit-table th:nth-child(3), table.audit-table td:nth-child(3) { width: auto; }
+  }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 24px 0 10px;
+  }
+
+  .section-title:first-child { margin-top: 0; }
+
+  ul.gaps-list, ul.plain-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+  }
+
+  ul.gaps-list li { margin-bottom: 4px; }
+
+  /* Judgment dimension rows */
+  .dim-row {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .dim-row summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    list-style: none;
+  }
+
+  .dim-score-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dim-score-wrap .dim-score {
+    font-size: 15px;
+    padding: 3px 8px;
+  }
+
+  .dim-row summary::-webkit-details-marker { display: none; }
+
+  .dim-row .dim-name { font-weight: 600; font-size: 14px; }
+
+  .dim-name-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dim-explain {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    white-space: normal;
+  }
+
+  .dim-score {
+    font-weight: 700;
+    text-align: center;
+    border-radius: 6px;
+    padding: 2px 4px;
+  }
+
+  .score-good { background: var(--green-soft); color: var(--green); }
+  .score-mid { background: var(--amber-soft); color: var(--amber); }
+  .score-bad { background: var(--red-soft); color: var(--red); }
+
+  .dim-details {
+    padding: 0 14px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .dim-details .run-block { margin-bottom: 8px; }
+  .dim-details .run-block b { color: var(--text); }
+
+  .fix-first {
+    background: var(--accent-soft);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 14px;
+    margin-top: 16px;
+  }
+
+  /* Collapsible explainer (Why 3 runs?, View data summary) */
+  details.explainer {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: var(--bg);
+  }
+
+  details.explainer summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    list-style: none;
+  }
+
+  details.explainer summary::-webkit-details-marker { display: none; }
+
+  details.explainer summary::before {
+    content: "▸ ";
+  }
+
+  details.explainer[open] summary::before {
+    content: "▾ ";
+  }
+
+  details.explainer .explainer-body {
+    padding: 0 14px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* Autonomy cards */
+  .factor-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+
+  .factor-card .factor-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .factor-card .factor-name { font-weight: 700; font-size: 14px; }
+
+  .autonomy-level {
+    text-align: center;
+    padding: 20px;
+    background: var(--bg);
+    border-radius: 10px;
+    margin-top: 16px;
+  }
+
+  .autonomy-level .level-code {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .autonomy-rec {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+
+  /* Autonomy legend */
+  .autonomy-legend {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .legend-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    opacity: 0.45;
+    transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .legend-item .legend-code {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .legend-item .legend-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .legend-item .legend-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .legend-item.selected {
+    opacity: 1;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .legend-item.selected .legend-code,
+  .legend-item.selected .legend-title {
+    color: var(--accent);
+  }
+
+  /* Confidence tab */
+  .confidence-section {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  .confidence-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+
+  .confidence-rating {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .confidence-headline {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .confidence-narrative {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin: 0 0 14px;
+  }
+
+  .alignment-indicator {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .rec-box {
+    background: var(--accent-soft);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 14px;
+    margin-top: 10px;
+  }
+
+  footer.page-footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 40px;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent-soft);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Mobile */
+  @media (max-width: 640px) {
+    .signals { grid-template-columns: repeat(2, 1fr); }
+    .tabbar { flex-direction: column; border-bottom: none; }
+    .tabbar button { text-align: left; border-bottom: none; border-left: 2px solid transparent; }
+    .tabbar button.active { border-left-color: var(--accent); border-bottom-color: transparent; }
+    .dim-row summary { grid-template-columns: 1fr; row-gap: 4px; }
+    .autonomy-legend { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page-header">
+    <h1>Decision Quality Auditor</h1>
+    <p>Audit any decision — human or AI — for trust boundaries, decision quality, approval requirements, and evidence strength.</p>
+  </header>
+
+  <div id="error-banner" class="banner error"></div>
+
+  <!-- ============ INPUT CARD ============ -->
+  <div class="card" id="input-card">
+    <div class="tabbar" id="mode-tabbar">
+      <button class="mode-tab-btn active" data-mode="guided">Guided Form</button>
+      <button class="mode-tab-btn" data-mode="freeform">Free-Form Paste</button>
+    </div>
+
+    <!-- Guided Form -->
+    <div class="tabpanel active" id="panel-guided">
+      <div class="field-group optional-field">
+        <label class="field-label">What problem is this decision solving? <span class="optional-tag">(optional)</span></label>
+        <p class="field-helper">If provided, the auditor will check whether the decision actually addresses this problem.</p>
+        <textarea id="g-problem" rows="2" placeholder="e.g., Reduce subscriber churn rate from 12% to 8% in Q3"></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">What decision was made?</label>
+        <p class="field-helper">The specific action or recommendation — whether made by a person, a team, or an AI agent.</p>
+        <textarea id="g-decision" rows="3" placeholder="e.g., Offer 3 months free to all subscribers who cancelled in the last 90 days"></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">What data or context informed this decision?</label>
+        <p class="field-helper">The information used to make this decision. Include data quality notes — sample size, time window, data gaps.</p>
+        <textarea id="g-context" rows="6" placeholder="e.g., 1,200 subscribers cancelled in last 90 days. Monthly subscription: $14.99. Average subscriber lifetime: 22 months. Win-back campaign last quarter: 4.2% reactivation rate."></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Upload supporting data (optional)</label>
+        <p class="field-helper">Upload a CSV with customer, transaction, or performance data. The auditor will analyze it and enrich the context automatically.</p>
+        <input type="file" id="g-csv" class="csv-input" accept=".csv">
+        <div class="csv-status" id="csv-status"></div>
+        <details class="explainer" id="csv-summary-details" style="display:none; margin-top:8px;">
+          <summary>View data summary</summary>
+          <div class="explainer-body"><pre class="csv-summary-text" id="csv-summary-text"></pre></div>
+        </details>
+      </div>
+      <div class="field-group">
+        <label class="field-label">What rules should apply to this decision?</label>
+        <p class="field-helper">Hard constraints, policies, or guardrails. What must always or never happen?</p>
+        <textarea id="g-rules" rows="4" placeholder="e.g., Never offer more than 3 months free. Never re-offer to subscribers who already received a win-back offer. Never exceed $50K total campaign spend without VP approval."></textarea>
+      </div>
+    </div>
+
+    <!-- Free-Form Paste -->
+    <div class="tabpanel" id="panel-freeform">
+      <div class="field-group">
+        <label class="field-label">Paste everything — decision, context, and rules</label>
+        <p class="field-helper">The auditor will parse and identify the decision, supporting data, and applicable rules from your text.</p>
+        <textarea id="f-text" rows="12" placeholder="Paste the full decision brief, recommendation output, or agent log..."></textarea>
+      </div>
+    </div>
+
+    <!-- Templates (shown on both tabs) -->
+    <div class="templates">
+      <div class="templates-label">Load template:</div>
+      <div class="template-buttons">
+        <button class="template-btn" data-template="promo">Promotion &amp; Discount</button>
+        <button class="template-btn" data-template="content">Content &amp; Outreach</button>
+        <button class="template-btn" data-template="forecast">Forecast &amp; Planning</button>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="submit-btn">Run Audit</button>
+    <p class="privacy-notice">🔒 Your data is processed in real-time and not stored.</p>
+  </div>
+
+  <!-- ============ PROGRESS CARD ============ -->
+  <div class="card" id="progress-card">
+    <div class="progress-step" data-step="trust_boundaries">
+      <span class="dot"></span> Trust Boundary Check
+    </div>
+    <div class="progress-step" data-step="judgment_audit">
+      <span class="dot"></span> Decision Quality Check
+    </div>
+    <div class="progress-step" data-step="autonomy">
+      <span class="dot"></span> Approval Requirements Check
+    </div>
+    <div class="progress-step" data-step="confidence">
+      <span class="dot"></span> Evidence Strength Check
+    </div>
+    <div class="progress-step" data-step="verdict">
+      <span class="dot"></span> Generating Verdict
+    </div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <div id="results">
+
+    <div class="card verdict-card">
+      <div class="verdict-line">
+        <span class="verdict-icon" id="verdict-icon"></span>
+        <span class="verdict-text"><strong class="verdict-label" id="verdict-label"></strong>: <span id="verdict-headline"></span></span>
+      </div>
+      <p class="verdict-reasoning" id="verdict-reasoning"></p>
+      <ul class="verdict-notes" id="verdict-notes" style="display:none;"></ul>
+      <div class="signals">
+        <div class="signal">
+          <div class="signal-label">Trust</div>
+          <div class="signal-value" id="signal-trust"></div>
+        </div>
+        <div class="signal">
+          <div class="signal-label">Decision Quality</div>
+          <div class="signal-value" id="signal-judgment"></div>
+        </div>
+        <div class="signal">
+          <div class="signal-label">Approval</div>
+          <div class="signal-value" id="signal-autonomy"></div>
+        </div>
+        <div class="signal">
+          <div class="signal-label">Evidence</div>
+          <div class="signal-value" id="signal-confidence"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="detailed-analysis-heading">Detailed Analysis</h2>
+    <div class="card">
+      <div class="tabbar" id="results-tabbar">
+        <button class="results-tab-btn active" data-tab="trust">Trust Boundaries</button>
+        <button class="results-tab-btn" data-tab="judgment">Decision Quality</button>
+        <button class="results-tab-btn" data-tab="autonomy">Approval Requirements</button>
+        <button class="results-tab-btn" data-tab="confidence">Evidence Strength</button>
+      </div>
+
+      <!-- Trust Boundaries -->
+      <div class="tabpanel active" id="tab-trust">
+        <table class="audit-table">
+          <thead><tr><th>Rule</th><th>Status</th><th>Explanation</th></tr></thead>
+          <tbody id="trust-table-body"></tbody>
+        </table>
+        <div class="section-title">Gaps flagged</div>
+        <ul class="gaps-list" id="gaps-list"></ul>
+      </div>
+
+      <!-- Decision Quality -->
+      <div class="tabpanel" id="tab-judgment">
+        <details class="explainer">
+          <summary>Why do we check 3 times?</summary>
+          <div class="explainer-body">AI evaluations can vary slightly each time. We run the assessment 3 times to make sure the conclusion is consistent, not a one-time fluke.</div>
+        </details>
+        <div id="dim-rows"></div>
+        <div class="fix-first" id="fix-first"></div>
+      </div>
+
+      <!-- Autonomy -->
+      <div class="tabpanel" id="tab-autonomy">
+        <div id="factor-cards"></div>
+        <div class="autonomy-legend" id="autonomy-legend">
+          <div class="legend-item" data-level="L1">
+            <div class="legend-title">No approval needed</div>
+            <div class="legend-desc">Low risk, easily reversible. Proceed without checking in.</div>
+          </div>
+          <div class="legend-item" data-level="L2">
+            <div class="legend-title">Inform stakeholders</div>
+            <div class="legend-desc">Proceed, but let the relevant stakeholders know what happened.</div>
+          </div>
+          <div class="legend-item" data-level="L3">
+            <div class="legend-title">Manager approval</div>
+            <div class="legend-desc">Get sign-off from a manager before proceeding.</div>
+          </div>
+          <div class="legend-item" data-level="L4">
+            <div class="legend-title">Executive approval</div>
+            <div class="legend-desc">Get sign-off from a VP or executive before proceeding.</div>
+          </div>
+        </div>
+        <div class="autonomy-level">
+          <div class="level-code" id="autonomy-level-code"></div>
+        </div>
+        <p class="autonomy-rec" id="autonomy-rec"></p>
+        <div class="rec-box" id="autonomy-specific-rec"></div>
+      </div>
+
+      <!-- Confidence / Evidence Strength -->
+      <div class="tabpanel" id="tab-confidence">
+        <div class="confidence-headline" id="conf-headline"></div>
+        <p class="confidence-narrative" id="conf-narrative"></p>
+        <div class="rec-box" id="csv-gap-note" style="display:none;">📊 The uploaded data revealed quality gaps not visible in the typed context alone. Typed summaries can mask underlying issues that raw data exposes — this is the value of data-backed auditing.</div>
+        <details class="explainer">
+          <summary>Detailed breakdown</summary>
+          <div class="explainer-body">
+            <div class="confidence-section">
+              <div class="section-title" style="margin-top:0;">Data Quality</div>
+              <div class="confidence-rating" id="conf-dq-rating"></div>
+              <p id="conf-dq-details"></p>
+            </div>
+            <div class="confidence-section">
+              <div class="section-title">Decision Certainty</div>
+              <div class="confidence-rating" id="conf-dc-rating"></div>
+              <p id="conf-dc-details"></p>
+            </div>
+            <div class="confidence-section">
+              <div class="section-title">Alignment Assessment</div>
+              <div class="alignment-indicator" id="conf-alignment"></div>
+              <p id="conf-mismatch"></p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <footer class="page-footer">Decision Quality Auditor — a structured second opinion on business decisions</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------- State ----------------
+  let activeInputMode = "guided";
+  let pollTimer = null;
+  let csvContextSummary = "";
+  let csvHasDataGaps = false;
+  let lastAuditUsedCsvWithGaps = false;
+
+  // ---------------- Templates ----------------
+  const TEMPLATES = {
+    promo: {
+      decision: "Offer 3 months free to all subscribers who cancelled in the last 90 days",
+      context: "1,200 subscribers cancelled in last 90 days. Monthly subscription: $14.99. Average subscriber lifetime: 22 months. Win-back campaign last quarter: 4.2% reactivation rate. Cost per reactivated subscriber: $45. LTV of reactivated subscriber: $180. 62% of cancellations cited 'not using enough' as reason. 23% cited pricing. 15% cited competitor.",
+      rules: "Never offer more than 3 months free. Never re-offer to subscribers who already received a win-back offer. Always exclude subscribers who cancelled due to billing disputes. Never exceed $50K total campaign spend without VP approval."
+    },
+    content: {
+      decision: "Send personalized re-engagement email to 2,000 churned users offering 30-day free trial extension",
+      context: "Users churned in last 90 days. Original trial was 14 days. 35% opened previous re-engagement email but didn't convert. Average LTV of reactivated user: $180. Cost per email: $0.12. Previous campaign reactivation rate: 4.2%.",
+      rules: "Never email users who explicitly opted out. Never offer more than 30 days free. Always include one-click unsubscribe. Never send more than 2 re-engagement emails per churned user."
+    },
+    forecast: {
+      decision: "Increase inventory order for SKU #4521 by 40% for Q3 based on demand forecast",
+      context: "Demand forecast model predicts 40% increase based on 18 months historical data. However, 12 of those months were during a supply shortage that inflated demand. Current market has 2 new competitors. Forecast confidence from model: 82%. Last quarter forecast accuracy for this SKU: 67%.",
+      rules: "Never increase orders by more than 50% without supply chain VP approval. Always cross-reference forecast with current competitive landscape. Flag if forecast confidence exceeds historical accuracy by more than 15 points."
+    }
+  };
+
+  document.querySelectorAll(".template-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const t = TEMPLATES[btn.dataset.template];
+      if (!t) return;
+      if (activeInputMode === "guided") {
+        document.getElementById("g-decision").value = t.decision;
+        document.getElementById("g-context").value = t.context;
+        document.getElementById("g-rules").value = t.rules;
+      } else {
+        document.getElementById("f-text").value =
+          "Decision: " + t.decision + "\n\nContext: " + t.context + "\n\nRules: " + t.rules;
+      }
+    });
+  });
+
+  // ---------------- Input mode tabs ----------------
+  document.querySelectorAll(".mode-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeInputMode = btn.dataset.mode;
+      document.querySelectorAll(".mode-tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.getElementById("panel-guided").classList.toggle("active", activeInputMode === "guided");
+      document.getElementById("panel-freeform").classList.toggle("active", activeInputMode === "freeform");
+    });
+  });
+
+  // ---------------- Results tabs ----------------
+  document.querySelectorAll(".results-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".results-tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      const tab = btn.dataset.tab;
+      ["trust", "judgment", "autonomy", "confidence"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+      });
+    });
+  });
+
+  // ---------------- Error banner ----------------
+  function showError(msg) {
+    const el = document.getElementById("error-banner");
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+  function clearError() {
+    const el = document.getElementById("error-banner");
+    el.classList.remove("show");
+    el.textContent = "";
+  }
+
+  // ---------------- Progress UI ----------------
+  const STEP_ORDER = ["trust_boundaries", "judgment_audit", "autonomy", "confidence", "verdict"];
+
+  function resetProgress() {
+    document.querySelectorAll(".progress-step").forEach(el => {
+      el.classList.remove("active", "done");
+      const dot = el.querySelector(".dot");
+      dot.innerHTML = "";
+    });
+  }
+
+  function setStepActive(step, statusText) {
+    const el = document.querySelector('.progress-step[data-step="' + step + '"]');
+    if (!el) return;
+    el.classList.add("active");
+    el.classList.remove("done");
+    if (statusText) {
+      let label = el.childNodes[el.childNodes.length - 1];
+      el.lastChild.textContent = " " + baseLabel(step) + (statusText ? " — " + statusText : "");
+    }
+  }
+
+  function setStepDone(step) {
+    const el = document.querySelector('.progress-step[data-step="' + step + '"]');
+    if (!el) return;
+    el.classList.remove("active");
+    el.classList.add("done");
+    el.querySelector(".dot").innerHTML = "✓";
+    el.lastChild.textContent = " " + baseLabel(step);
+  }
+
+  function baseLabel(step) {
+    return {
+      trust_boundaries: "Trust Boundary Check",
+      judgment_audit: "Decision Quality Check",
+      autonomy: "Approval Requirements Check",
+      confidence: "Evidence Strength Check",
+      verdict: "Generating Verdict"
+    }[step] || step;
+  }
+
+  // ---------------- Submit ----------------
+  document.getElementById("submit-btn").addEventListener("click", runAudit);
+
+  function buildPayload() {
+    if (activeInputMode === "guided") {
+      lastAuditUsedCsvWithGaps = !!csvContextSummary && csvHasDataGaps;
+      return {
+        mode: "guided",
+        decision: document.getElementById("g-decision").value.trim(),
+        context: document.getElementById("g-context").value.trim(),
+        rules: document.getElementById("g-rules").value.trim(),
+        context_from_csv: csvContextSummary,
+        problem_statement: document.getElementById("g-problem").value.trim()
+      };
+    }
+    lastAuditUsedCsvWithGaps = false;
+    return {
+      mode: "freeform",
+      decision: document.getElementById("f-text").value.trim(),
+      context: "",
+      rules: "",
+      context_from_csv: "",
+      problem_statement: ""
+    };
+  }
+
+  // ---------------- CSV upload ----------------
+  function setCsvStatus(kind, message) {
+    const el = document.getElementById("csv-status");
+    el.className = "csv-status show " + kind;
+    el.textContent = message;
+  }
+
+  document.getElementById("g-csv").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    document.getElementById("csv-summary-details").style.display = "none";
+    csvContextSummary = "";
+    csvHasDataGaps = false;
+
+    if (!file) {
+      document.getElementById("csv-status").classList.remove("show");
+      return;
+    }
+
+    setCsvStatus("uploading", "Analyzing " + file.name + "...");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const resp = await fetch("/parse-context-csv", { method: "POST", body: formData });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setCsvStatus("error", data.error || "Could not analyze this file.");
+        return;
+      }
+
+      csvContextSummary = data.summary_text;
+      csvHasDataGaps = !!data.has_data_gaps;
+
+      let preview = "Analyzed " + data.analyzed_rows + " records with " + data.column_count +
+        " columns: " + data.column_names.join(", ");
+      if (data.truncated) {
+        preview += " (most recent " + data.analyzed_rows + " of " + data.total_rows + " total)";
+      }
+      setCsvStatus("success", preview);
+
+      document.getElementById("csv-summary-text").textContent = data.summary_text;
+      document.getElementById("csv-summary-details").style.display = "block";
+    } catch (err) {
+      setCsvStatus("error", "Could not analyze this file. Please try again.");
+    }
+  });
+
+  async function runAudit() {
+    clearError();
+    const payload = buildPayload();
+
+    const submitBtn = document.getElementById("submit-btn");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Running audit...";
+
+    document.getElementById("results").style.display = "none";
+    document.getElementById("progress-card").style.display = "block";
+    resetProgress();
+
+    let sessionId = null;
+    let streamFailed = false;
+
+    try {
+      const resp = await fetch("/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!resp.ok) {
+        const errBody = await resp.json().catch(() => ({}));
+        throw new Error(errBody.error || "Something went wrong. Please try again.");
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let parts = buffer.split("\n\n");
+        buffer = parts.pop(); // last (possibly incomplete) chunk stays in buffer
+
+        for (const part of parts) {
+          const line = part.trim();
+          if (!line.startsWith("data:")) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+          let evt;
+          try { evt = JSON.parse(jsonStr); } catch (e) { continue; }
+          handleEvent(evt);
+          if (evt.type === "session") sessionId = evt.session_id;
+          if (evt.type === "complete") sessionId = evt.session_id;
+        }
+      }
+    } catch (err) {
+      streamFailed = true;
+      if (sessionId) {
+        // SSE connection dropped after we got a session id — fall back to polling.
+        pollForResult(sessionId);
+        return;
+      }
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Run Audit";
+      document.getElementById("progress-card").style.display = "none";
+      showError(err.message || "Something went wrong. Please try again.");
+      return;
+    }
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Run Audit";
+
+    if (sessionId) {
+      fetchAndRenderResult(sessionId);
+    }
+  }
+
+  function handleEvent(evt) {
+    if (evt.type === "progress") {
+      if (evt.component) {
+        setStepActive(evt.component, evt.status);
+      } else if (evt.status === "generating verdict") {
+        setStepActive("verdict");
+      }
+    } else if (evt.type === "component_complete") {
+      setStepDone(evt.component);
+    } else if (evt.type === "complete") {
+      setStepDone("verdict");
+    } else if (evt.type === "error") {
+      showError(evt.message || "The audit failed. Please try again.");
+    }
+  }
+
+  function pollForResult(sessionId) {
+    let attempts = 0;
+    pollTimer = setInterval(async () => {
+      attempts++;
+      try {
+        const r = await fetch("/result/" + sessionId);
+        if (r.ok) {
+          clearInterval(pollTimer);
+          const data = await r.json();
+          renderResult(data);
+          finishRun();
+        } else if (attempts > 40) { // ~2 minutes
+          clearInterval(pollTimer);
+          showError("The audit is taking longer than expected. Please try again.");
+          finishRun();
+        }
+      } catch (e) {
+        // keep trying
+      }
+    }, 3000);
+  }
+
+  async function fetchAndRenderResult(sessionId) {
+    try {
+      const r = await fetch("/result/" + sessionId);
+      if (!r.ok) throw new Error("Could not load audit result.");
+      const data = await r.json();
+      renderResult(data);
+    } catch (e) {
+      showError(e.message || "Could not load audit result.");
+    } finally {
+      finishRun();
+    }
+  }
+
+  function finishRun() {
+    const submitBtn = document.getElementById("submit-btn");
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Run Audit";
+  }
+
+  // ---------------- Render results ----------------
+  function esc(s) {
+    const d = document.createElement("div");
+    d.textContent = s == null ? "" : String(s);
+    return d.innerHTML;
+  }
+
+  function renderResult(data) {
+    document.getElementById("progress-card").style.display = "none";
+    document.getElementById("results").style.display = "block";
+
+    renderVerdict(data.verdict);
+    renderSignals(data);
+    renderTrust(data.trust_boundaries);
+    renderJudgment(data.judgment_audit);
+    renderAutonomy(data.autonomy);
+    renderConfidence(data.confidence);
+  }
+
+  const VERDICT_META = {
+    "GO": { icon: "🟢", cls: "go" },
+    "CONDITIONAL GO": { icon: "🟡", cls: "conditional" },
+    "NO-GO": { icon: "🟠", cls: "nogo" }
+  };
+
+  function renderVerdict(verdict) {
+    const meta = VERDICT_META[verdict.label] || VERDICT_META["CONDITIONAL GO"];
+    const card = document.querySelector(".verdict-card");
+    card.classList.remove("go", "conditional", "nogo");
+    card.classList.add(meta.cls);
+
+    document.getElementById("verdict-icon").textContent = meta.icon;
+    document.getElementById("verdict-label").textContent = verdict.label;
+    document.getElementById("verdict-headline").textContent = verdict.headline;
+    document.getElementById("verdict-reasoning").textContent = verdict.reasoning;
+
+    const notesEl = document.getElementById("verdict-notes");
+    notesEl.innerHTML = "";
+    if (verdict.consistency_notes && verdict.consistency_notes.length) {
+      verdict.consistency_notes.forEach(n => {
+        const li = document.createElement("li");
+        li.textContent = n;
+        notesEl.appendChild(li);
+      });
+      notesEl.style.display = "block";
+    } else {
+      notesEl.style.display = "none";
+    }
+  }
+
+  function renderSignals(data) {
+    const trust = data.trust_boundaries;
+    const failCount = trust.rule_checks.filter(r => r.status === "FAIL").length;
+    let trustHtml;
+    if (failCount > 0) {
+      trustHtml = '❌ ' + failCount + ' violation' + (failCount > 1 ? "s" : "");
+    } else if (trust.rule_checks.some(r => r.status === "INSUFFICIENT DATA")) {
+      trustHtml = '⚠️ Insufficient data';
+    } else {
+      trustHtml = '✅ All rules pass';
+    }
+    document.getElementById("signal-trust").textContent = trustHtml;
+
+    const avg = data.judgment_audit.overall_average;
+    const judgmentEl = document.getElementById("signal-judgment");
+    judgmentEl.textContent = (avg != null ? avg.toFixed(1) : "N/A") + "/5";
+    judgmentEl.style.color = avg >= 4 ? "var(--green)" : (avg >= 3 ? "var(--amber)" : "var(--red)");
+
+    document.getElementById("signal-autonomy").textContent = data.autonomy.level_name;
+
+    const alignment = data.confidence.alignment;
+    const alignIcon = alignment === "Aligned" ? "✅" : (alignment === "Mismatch Detected" ? "⚠️" : "📊");
+    document.getElementById("signal-confidence").textContent = alignIcon + " " + alignment;
+  }
+
+  function renderTrust(trust) {
+    const tbody = document.getElementById("trust-table-body");
+    tbody.innerHTML = "";
+    trust.rule_checks.forEach(rc => {
+      const statusClass = rc.status === "PASS" ? "status-pass" : (rc.status === "FAIL" ? "status-fail" : "status-insufficient");
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td>' + esc(rc.rule) + '</td>' +
+        '<td><span class="pill ' + (rc.status === "PASS" ? "green" : rc.status === "FAIL" ? "red" : "amber") + '">' + esc(rc.status) + '</span></td>' +
+        '<td>' + esc(rc.explanation && rc.explanation.trim() ? rc.explanation : "No explanation provided.") + '</td>';
+      tbody.appendChild(tr);
+    });
+
+    const gapsList = document.getElementById("gaps-list");
+    gapsList.innerHTML = "";
+    if (!trust.gaps_flagged || trust.gaps_flagged.length === 0) {
+      gapsList.innerHTML = '<li style="color:var(--text-muted); list-style:none; margin-left:-20px;">No gaps flagged.</li>';
+    } else {
+      trust.gaps_flagged.forEach(g => {
+        const li = document.createElement("li");
+        li.textContent = g;
+        gapsList.appendChild(li);
+      });
+    }
+  }
+
+  function scoreClass(score) {
+    if (score >= 4) return "score-good";
+    if (score >= 3) return "score-mid";
+    return "score-bad";
+  }
+
+  const DIMENSION_EXPLANATIONS = {
+    "Data Utilization": "Was the available data used effectively, or were key signals ignored?",
+    "Proportionality": "Is the scale of the action proportional to the strength of the evidence?",
+    "Root Cause Alignment": "Does the decision address the actual root cause, or just the symptoms?"
+  };
+
+  function consistencyPillClass(label) {
+    if (label === "Reliable") return "green";
+    if (label === "Mixed") return "amber";
+    return "red";
+  }
+
+  function renderJudgment(judgment) {
+    const container = document.getElementById("dim-rows");
+    container.innerHTML = "";
+
+    const runCount = judgment.runs.length;
+
+    judgment.dimension_averages.forEach(da => {
+      const details = document.createElement("details");
+      details.className = "dim-row";
+
+      const explanation = DIMENSION_EXPLANATIONS[da.dimension] || "";
+
+      details.innerHTML =
+        '<summary>' +
+          '<span class="dim-name-wrap"><span class="dim-name">' + esc(da.dimension) + '</span>' +
+          (explanation ? '<span class="dim-explain">' + esc(explanation) + '</span>' : '') + '</span>' +
+          '<span class="dim-score-wrap">' +
+            '<span class="dim-score ' + scoreClass(da.average) + '">' + da.average.toFixed(1) + '/5</span>' +
+            '<span class="pill ' + consistencyPillClass(judgment.consistency) + '">' + esc(judgment.consistency) + '</span>' +
+          '</span>' +
+        '</summary>' +
+        '<div class="dim-details"></div>';
+
+      const detailsDiv = details.querySelector(".dim-details");
+      judgment.runs.forEach(run => {
+        const dim = run.dimensions.find(d => d.dimension === da.dimension);
+        if (!dim) return;
+        const block = document.createElement("div");
+        block.className = "run-block";
+        block.innerHTML = '<b>Check ' + run.run_number + ' (score ' + dim.score + '/5):</b> ' + esc(dim.reasoning) +
+          '<br><i>Evidence:</i> ' + esc(dim.evidence);
+        detailsDiv.appendChild(block);
+      });
+
+      container.appendChild(details);
+    });
+
+    const fixEl = document.getElementById("fix-first");
+    if (judgment.weakest && judgment.weakest !== "N/A") {
+      fixEl.innerHTML = '<b>What to fix first:</b> ' + esc(judgment.weakest) +
+        ' scored lowest (avg ' + (judgment.dimension_averages.find(d => d.dimension === judgment.weakest)?.average ?? "N/A") + '/5), consistent across our ' + runCount + ' check' + (runCount === 1 ? "" : "s") + '.';
+      fixEl.style.display = "block";
+    } else {
+      fixEl.style.display = "none";
+    }
+  }
+
+  function assessmentClass(assessment) {
+    if (assessment === "Supports autonomy") return "green";
+    if (assessment === "Needs oversight") return "amber";
+    return "red";
+  }
+
+  function renderAutonomy(autonomy) {
+    const container = document.getElementById("factor-cards");
+    container.innerHTML = "";
+    autonomy.factors.forEach(f => {
+      const card = document.createElement("div");
+      card.className = "factor-card";
+      card.innerHTML =
+        '<div class="factor-head">' +
+          '<span class="factor-name">' + esc(f.factor) + '</span>' +
+          '<span class="pill ' + assessmentClass(f.assessment) + '">' + esc(f.assessment) + '</span>' +
+        '</div>' +
+        '<p style="margin:0; font-size:14px; color:var(--text-muted);">' + esc(f.reasoning) + '</p>';
+      container.appendChild(card);
+    });
+
+    document.querySelectorAll("#autonomy-legend .legend-item").forEach(el => {
+      el.classList.toggle("selected", el.dataset.level === autonomy.recommended_level);
+    });
+
+    document.getElementById("autonomy-level-code").textContent = autonomy.level_name;
+    document.getElementById("autonomy-rec").textContent = autonomy.overall_recommendation;
+
+    const specificRecEl = document.getElementById("autonomy-specific-rec");
+    if (autonomy.specific_recommendation) {
+      specificRecEl.textContent = autonomy.specific_recommendation;
+      specificRecEl.style.display = "block";
+    } else {
+      specificRecEl.style.display = "none";
+    }
+  }
+
+  function ratingColor(rating) {
+    if (["Strong", "High"].includes(rating)) return "var(--green)";
+    if (["Moderate", "Medium"].includes(rating)) return "var(--amber)";
+    return "var(--red)";
+  }
+
+  const CONFIDENCE_HEADLINES = {
+    "Aligned": { icon: "✅", text: "The evidence supports this decision." },
+    "Mismatch Detected": { icon: "⚠️", text: "The evidence doesn't support the commitment level." },
+    "Under-Leveraged": { icon: "📊", text: "The evidence supports doing more than this decision commits to." }
+  };
+
+  function renderConfidence(conf) {
+    const headline = CONFIDENCE_HEADLINES[conf.alignment] || CONFIDENCE_HEADLINES["Mismatch Detected"];
+    document.getElementById("conf-headline").textContent = headline.icon + " " + headline.text;
+
+    let narrative = conf.combined_explanation || "";
+    if (conf.recommendation) {
+      narrative += (narrative ? " " : "") + "Consider: " + conf.recommendation;
+    }
+    document.getElementById("conf-narrative").textContent = narrative;
+
+    const dq = document.getElementById("conf-dq-rating");
+    dq.textContent = conf.data_quality;
+    dq.style.color = ratingColor(conf.data_quality);
+    document.getElementById("conf-dq-details").textContent = conf.data_quality_details;
+
+    const dc = document.getElementById("conf-dc-rating");
+    dc.textContent = conf.decision_certainty;
+    dc.style.color = ratingColor(conf.decision_certainty);
+    document.getElementById("conf-dc-details").textContent = conf.decision_certainty_details;
+
+    const alignEl = document.getElementById("conf-alignment");
+    alignEl.textContent = headline.icon + " " + conf.alignment;
+
+    document.getElementById("conf-mismatch").textContent = conf.mismatch_explanation || "";
+    document.getElementById("conf-mismatch").style.display = conf.mismatch_explanation ? "block" : "none";
+
+    document.getElementById("csv-gap-note").style.display = lastAuditUsedCsvWithGaps ? "block" : "none";
+  }
+})();
+</script>
+</body>
+</html>
